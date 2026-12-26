@@ -31,6 +31,7 @@ function warp(map, boss, withIntro) {
   game.x = boss ? guard.x : (start?.x ?? 12);
   game.y = boss ? guard.y + 1 : start ? start.y - 1 : 12;
   delete game.flags.end;
+  delete game.scene;
   enterWorld();
   if (boss) {
     // Replays remain available even after this boss has been defeated.

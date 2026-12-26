@@ -199,8 +199,9 @@ function render(now) {
   updateTouch();
   if (noticeEnd > t) {
     let w = width(notice) + 24;
-    panel(X - (w >> 1), 9, w, 22);
-    txt(notice, X, 16, gold, 1, 'center');
+    const top = ['battle', 'effect', 'qte'].includes(screen) ? 35 : 9;
+    panel(X - (w >> 1), top, w, 22);
+    txt(notice, X, top + 7, gold, 1, 'center');
   }
   requestAnimationFrame(render);
 }

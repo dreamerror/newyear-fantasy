@@ -56,8 +56,34 @@ const dx = [0, 1, 0, -1],
   flag = (id) => game.flags[id];
 function startStory() {
   setGame(newGame());
+  beginScene('arrival');
+}
+// Store the current page, never a callback or a second copy of the rewards.
+function beginScene(kind) {
+  game.scene = { kind, page: 0 };
   save();
-  talk(intro);
+  resumeStory();
+}
+function resumeStory() {
+  const scene = game.scene;
+  let lines;
+  if (scene?.kind === 'victory') lines = afterBoss[game.map];
+  if (scene?.kind === 'arrival') lines = game.map ? arrivals[game.map] : intro;
+  const finish = game.flags.end ? ending : enterWorld;
+  if (!lines?.length) {
+    finish();
+    return;
+  }
+  talk(
+    lines,
+    () => {
+      delete game.scene;
+      save();
+      finish();
+    },
+    'checkpoint',
+  );
+  queue.splice(0, clamp(scene.page, 0, queue.length - 1));
 }
 function enterWorld() {
   go('world');
@@ -80,6 +106,10 @@ function talk(lines, done = enterWorld, type = 'story') {
 function advance() {
   queue.shift();
   if (!queue.length) afterTalk();
+  else if (dialogueType === 'checkpoint') {
+    game.scene.page++;
+    save();
+  }
 }
 function drawTalk() {
   if (game && !game.arena) drawWorld();
@@ -234,7 +264,7 @@ function trigger(o) {
   held.clear();
   if (type === 'gift') {
     game.flags.end = true;
-    talk(afterBoss[3], ending);
+    beginScene('victory');
     return;
   }
   if (type === 'exit') {
@@ -252,9 +282,8 @@ function trigger(o) {
     enterWorld();
     if (up && !flag(id)) {
       game.flags[id] = true;
-      talk(arrivals[arg]);
-    }
-    save();
+      beginScene('arrival');
+    } else save();
     return;
   }
   if (type === 'fire') {
@@ -297,9 +326,8 @@ function trigger(o) {
     return;
   }
   if (type === 'sign' && id.startsWith('lock')) {
-    talk([
-      ['Указатель', objective() + '. Страж ждёт на севере. Нажми на название локации, чтобы увидеть всю карту.'],
-    ]);
+    const direction = flag('boss' + n) ? '' : ' Страж ждёт на севере.';
+    talk([['Указатель', objective() + '.' + direction + ' Нажми на название локации, чтобы увидеть всю карту.']]);
     return;
   }
   if (type === 'npc' || type === 'sign') {
@@ -462,20 +490,18 @@ function puzzleKey(k) {
     showTill = t + 2.6;
   }
 }
+function memoryReadout() {
+  const waiting = t < showTill;
+  const title = waiting ? 'Запомни сигналы' : 'Повтори по памяти';
+  const visible = pattern.map((v, i) => (waiting || i < entered || tries >= 2 ? v : '?'));
+  return [title, visible];
+}
 function drawPuzzle() {
   drawWorld();
   panel(X - 145, Y - 68, 290, 136);
-  txt(t < showTill ? 'Запомни сигналы' : 'Повтори по памяти', X, Y - 55, gold, 1, 'center');
-  pattern.forEach((v, i) =>
-    txt(
-      t < showTill || i < entered || tries >= 2 ? v : '?',
-      X - 64 + i * 32,
-      Y - 33,
-      i < entered ? mint : white,
-      2,
-      'center',
-    ),
-  );
+  const [instruction, signals] = memoryReadout();
+  txt(instruction, X, Y - 55, gold, 1, 'center');
+  signals.forEach((v, i) => txt(v, X - 64 + i * 32, Y - 33, i < entered ? mint : white, 2, 'center'));
   arrows(Y - 3, puzzleKey);
   button('Выйти', X - 32, Y + 38, 64, enterWorld);
 }
@@ -948,6 +974,8 @@ function mailGame(id) {
   talk(chats[id], ask);
 }
 export {
+  resumeStory,
+  memoryReadout,
   taskIds,
   objective,
   dialogueType,

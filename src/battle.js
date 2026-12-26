@@ -36,9 +36,8 @@ import {
   button,
 } from './core.js';
 import { game, save, names, choose, title, setGame, restore, best, record, newGame, testing } from './state.js';
-import { talk, enterWorld, ending, arrows } from './world.js';
+import { talk, enterWorld, resumeStory, arrows } from './world.js';
 import { sfx } from './audio.js';
-import { afterBoss } from './story.js';
 import { night, pine, hero, star, glow, cached, snowfall } from './art.js';
 const foes = ['Жук-сапёр', 'Дрон', 'Дух льда', 'Рыцарь', 'Лесничий', 'Сортировщик', 'Хранитель'];
 const enemyRows = [
@@ -531,7 +530,10 @@ function victory() {
     p.hp = Math.min(p.max, p.hp + Math.round(0.28 * p.max));
     p.mp = Math.min(3, p.mp + 1);
   }
-  if (fight.boss) restore();
+  if (fight.boss) {
+    restore();
+    game.scene = { kind: 'victory', page: 0 };
+  }
   if (fight.o.id === 'boss3') game.flags.end = true;
   save();
 }
@@ -540,8 +542,7 @@ function reward() {
     pickPerk();
     return;
   }
-  if (fight.boss) talk(afterBoss[game.map], game.flags.end ? ending : enterWorld);
-  else enterWorld();
+  resumeStory();
 }
 const perks = [
   ['spell', 'Орбита   /   Стратагемы +30%'],

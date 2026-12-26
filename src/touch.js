@@ -1,7 +1,7 @@
 import { held, screen, cursor, resize } from './core.js';
 import { game, options, promptText } from './state.js';
 import { maps } from './story.js';
-import { objective, queue } from './world.js';
+import { objective, queue, memoryReadout } from './world.js';
 import { combatReadout } from './battle.js';
 
 let touchOn = false,
@@ -81,8 +81,10 @@ function touchText() {
     case 'effect':
     case 'qte':
       return combatReadout();
-    case 'puzzle':
-      return ['Испытание памяти', 'Повтори последовательность'];
+    case 'puzzle': {
+      const [instruction, signals] = memoryReadout();
+      return [instruction, signals.join('  ')];
+    }
     case 'circuit':
       return ['Питание маяка', 'Стрелки для выбора, A для поворота'];
     case 'map':

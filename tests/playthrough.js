@@ -9,6 +9,17 @@ function check(condition, label) {
 }
 function readAll() {
   while (screen === 'talk') {
+    // Loading any important scene must resume the current page and keep rewards unchanged.
+    if (coverage && dialogueType === 'checkpoint') {
+      const expected = JSON.stringify([game.map, game.level, game.items, game.party, queue]);
+      title();
+      titlePick(1);
+      options[0][1]();
+      check(
+        screen === 'talk' && JSON.stringify([game.map, game.level, game.items, game.party, queue]) === expected,
+        'scene resume',
+      );
+    }
     dialogs++;
     advance();
   }
@@ -105,7 +116,9 @@ function visit(id) {
     readAll();
   }
   if (screen === 'puzzle') {
+    check(memoryReadout()[1].join('') === pattern.join(''), 'memory preview');
     t += 5;
+    check(memoryReadout()[1].join('') === '?????', 'memory input');
     for (const k of pattern) input(k);
     readAll();
   }
@@ -210,6 +223,10 @@ check(screen === 'ending' && game.flags.end, 'ending');
 check(count(['extra1', 'extra2', 'extra3']) === (typeof fast !== 'undefined' && fast ? 0 : 3), 'postcards');
 check(readSave('manual').level === 1 && readSave('auto').flags.end, 'slots');
 console.log({ accuracy, battles, turns, rounds, dialogs, losses, steps: game.steps });
+title();
+titlePick(1);
+options[0][1]();
+check(screen === 'ending' && !game.scene, 'completed epilogue should open the gift');
 startArena();
 let cleared = 0;
 while (cleared < 12 && completeBattle()) {

@@ -20,7 +20,7 @@ import {
   H,
 } from './core.js';
 import { sfx } from './audio.js';
-import { startStory, enterWorld, ending, talk, drawWorld } from './world.js';
+import { startStory, resumeStory, talk, drawWorld } from './world.js';
 import { maps } from './story.js';
 import { backdrop, emblem } from './art.js';
 const names = ['Искра', 'Лада', 'Бур'],
@@ -136,8 +136,7 @@ function titlePick(i) {
           label + '  ' + maps[s.map].name + '  ' + s.date,
           () => {
             game = s;
-            enterWorld();
-            if (s.flags.end) ending();
+            resumeStory();
           },
         ]);
     }
