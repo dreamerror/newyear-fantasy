@@ -107,8 +107,24 @@ function toggleDebug() {
   debugPanel.showModal();
   debugPanel.scrollTop = 0;
 }
-function setupDebug() {
+function setupDebug(release) {
   if (!debugPanel) return;
+  const local = location.protocol === 'file:' ||
+    ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  if (!local) {
+    debugPanel.remove();
+    testTab.remove();
+    return;
+  }
+  window.addEventListener('keydown', (event) => {
+    if (event.code !== 'F9' && !(event.shiftKey && event.code === 'KeyD')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!event.repeat) {
+      release();
+      toggleDebug();
+    }
+  }, true);
   const introBox = debugPanel.querySelector('#with-intro');
   function execute(command, floor) {
     if (!muted) unlock();
@@ -142,4 +158,4 @@ function setupDebug() {
     toggleDebug();
   }
 }
-export { debugOpen, toggleDebug, setupDebug };
+export { setupDebug };

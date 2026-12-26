@@ -41,7 +41,7 @@ import {
   drawEnding,
 } from './world.js';
 import { battleKey, drawBattle } from './battle.js';
-import { setupDebug, debugOpen, toggleDebug } from './debug.js';
+import { setupDebug } from './debug.js';
 import { setupTouch, releaseTouch, updateTouch } from './touch.js';
 const keys = {
   ArrowUp: '↑',
@@ -99,22 +99,17 @@ function input(k) {
       battleKey(k);
   }
 }
+function paused() {
+  return document.querySelector('dialog[open]')?.open;
+}
 function press(k) {
-  if (debugOpen()) return;
+  if (paused()) return;
   if (!muted) unlock();
   if (screen === 'world' && dirs.includes(k)) held.add(k);
   input(k);
 }
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'F9' || (e.shiftKey && e.code === 'KeyD')) {
-    e.preventDefault();
-    if (!e.repeat) {
-      release();
-      toggleDebug();
-    }
-    return;
-  }
-  if (debugOpen()) return;
+  if (paused()) return;
   if (e.code === 'KeyH' && screen === 'circuit') {
     hint();
     return;
@@ -162,7 +157,7 @@ let lastTime = 0;
 function render(now) {
   let dt = Math.min(0.1, (now - lastTime) / 1000);
   lastTime = now;
-  if (debugOpen()) dt = 0;
+  if (paused()) dt = 0;
   beginFrame(dt);
   if (game) game.minutes += dt / 60;
   music();
@@ -174,7 +169,7 @@ function render(now) {
       drawChoice();
       break;
     case 'world':
-      if (!debugOpen()) updateWorld();
+      if (!paused()) updateWorld();
       drawWorld();
       break;
     case 'map':
@@ -209,5 +204,7 @@ resize();
 window.addEventListener('resize', resize);
 title();
 setupTouch(press);
-setupDebug();
+/* @local */
+setupDebug(release);
+/* @endlocal */
 requestAnimationFrame(render);

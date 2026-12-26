@@ -444,7 +444,10 @@ function attack(type, ok = false, msg = '') {
       ? p.atk * (multi ? 1.18 : 1.9) * (ok ? 1.88 : 1) * (1 + perk('spell') * 0.3)
       : p.atk * (crit ? 1.85 : 1);
   let values = (multi ? enemies() : [fight.enemies[fight.target]]).map((e) => {
-    const v = Math.round(damage * (0.94 + 0.12 * Math.random())) + testing.damage;
+    let v = Math.round(damage * (0.94 + 0.12 * Math.random()));
+    /* @local */
+    v += testing.damage;
+    /* @endlocal */
     e.hp = Math.max(0, e.hp - v);
     return { e, v };
   });
@@ -508,10 +511,12 @@ function finishLoss(retry) {
     save();
   }
 }
+/* @local */
 function instantWin() {
   for (const e of fight.enemies) e.hp = 0;
   victory();
 }
+/* @endlocal */
 function victory() {
   sfx('win');
   go('victory');

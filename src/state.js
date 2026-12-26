@@ -25,6 +25,7 @@ import { maps } from './story.js';
 import { backdrop, emblem } from './art.js';
 const names = ['Искра', 'Лада', 'Бур'],
   roles = ['Десантник', 'Медик', 'Танк'];
+/* @local */
 // A test session shadows the normal slots without writing to localStorage.
 const testing = { slots: null, damage: 0 };
 function beginTest() {
@@ -36,6 +37,7 @@ function endTest() {
   best = readSave('best') || 0;
   title();
 }
+/* @endlocal */
 let game,
   best = readSave('best') || 0,
   options = [];
@@ -67,15 +69,23 @@ function newGame(arena = false) {
 }
 function readSave(id) {
   try {
-    const s = JSON.parse(testing.slots?.get(id) ?? localStorage.getItem('nyf.' + id));
+    /* @local */
+    if (testing.slots?.has(id)) return JSON.parse(testing.slots.get(id));
+    /* @endlocal */
+    const s = JSON.parse(localStorage.getItem('nyf.' + id));
     if (id === 'best') return Number.isSafeInteger(s) ? s : 0;
     if (s?.version === 1 && s.party?.length === 3 && s.flags && s.map >= 0 && s.map < 4) return s;
   } catch {}
 }
 function storeGame(id, data) {
   try {
-    if (testing.slots) testing.slots.set(id, JSON.stringify(data));
-    else localStorage.setItem('nyf.' + id, JSON.stringify(data));
+    /* @local */
+    if (testing.slots) {
+      testing.slots.set(id, JSON.stringify(data));
+      return true;
+    }
+    /* @endlocal */
+    localStorage.setItem('nyf.' + id, JSON.stringify(data));
     return true;
   } catch {
     toast('Сохранение недоступно в этом браузере');
@@ -92,7 +102,10 @@ function save(manual = false) {
   });
   if (storeGame(manual ? 'manual' : 'auto', game) && manual) {
     sfx('bell');
-    toast(testing.slots ? 'Тестовое сохранение в памяти' : 'Игра сохранена вручную');
+    /* @local */
+    if (testing.slots) return toast('Тестовое сохранение в памяти');
+    /* @endlocal */
+    toast('Игра сохранена вручную');
   }
 }
 function restore() {
