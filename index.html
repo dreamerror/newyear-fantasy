@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070f29">
+<title>Новогодняя фантазия</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050d23;color:#f4faff;overflow:hidden;font:16px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100vw;height:100dvh;image-rendering:pixelated;outline:none;touch-action:none}
+button,input{font:inherit}
+button{color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:2px solid #ffdf77;outline-offset:2px}
+[hidden],#controller{display:none}
+#test-tab,#debug button{
+  border:1px solid #80a8ef;border-radius:6px;min-height:38px;padding:7px 10px;
+  background:linear-gradient(#274da3,#10266a);box-shadow:0 2px #030e35;font-weight:600
+}
+#test-tab{position:fixed;right:max(4px,env(safe-area-inset-right));top:20%;font:bold 12px monospace;min-height:32px;color:#ffe386}
+#debug{
+  max-height:94dvh;width:min(560px,96vw);max-width:96vw;
+  padding:clamp(12px,3vw,22px);background:linear-gradient(#152d76,#081748);color:#fff;
+  border:3px solid #dfeeff;border-radius:10px;box-shadow:0 5px 0 #071337,0 12px 45px #02061b;
+  overscroll-behavior:contain;scrollbar-color:#668de0 #13255e;font-size:14px
+}
+#debug::backdrop{background:#010923ad}
+#debug header,#debug form,#debug label{display:flex;align-items:center;gap:8px}
+#debug header{justify-content:space-between}
+#debug h2{color:#ffdf77;font-size:21px;margin:0}
+#debug h3{margin:14px 0 7px;font-size:13px;color:#a6e8ff;letter-spacing:1px;text-transform:uppercase}
+#debug p{color:#cfdefa;margin:6px 0 0}
+#debug input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#4268dd}
+#debug label{margin:10px 0}
+#debug .row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#debug .four{grid-template-columns:repeat(4,1fr)}
+
+#debug button:disabled{opacity:.5;cursor:default}
+#debug button:enabled:hover,#debug button[aria-pressed=true],#test-tab:hover{background:#355fbd;color:#ffe892;border-color:#ffe892}
+#debug form input{border:1px solid #80a8ef;background:#06143d;color:white;border-radius:5px;width:95px;padding:7px;min-height:38px;user-select:text;-webkit-user-select:text}
+#debug #end-test{margin-top:16px;width:100%;color:#ffdf77}
+#debug header{position:sticky;top:0;background:#142b71;z-index:1;box-shadow:0 -24px #142b71;padding-bottom:4px}
+@media(max-width:520px){
+  #debug .four{grid-template-columns:1fr 1fr}
+  #debug button{padding:7px 3px;font-size:13px;min-height:42px}
+}
+body.touch{
+  --side:clamp(99px,16vw,172px);
+  --unit:min(calc((var(--side) - 12px)/3),18dvh);
+  height:100dvh;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:linear-gradient(160deg,#142c5c,#080f29 60%,#132851);
+}
+.touch #controller{display:contents}
+.touch canvas{
+  width:calc(100% - var(--side)*2);height:100%;min-width:0;min-height:0;
+  box-shadow:0 0 0 2px #4e6794,0 0 0 5px #050c21;
+}
+#pad,#actions{
+  position:absolute;display:grid;place-items:center;gap:2px;
+  touch-action:none; -webkit-touch-callout:none;
+}
+#pad{left:calc(env(safe-area-inset-left) + 4px);grid-template:repeat(3,var(--unit))/repeat(3,var(--unit))}
+#actions{right:env(safe-area-inset-right);width:var(--side);grid-template-columns:1fr;gap:15px}
+#controller button{
+  display:grid;place-items:center;padding:0;
+  touch-action:none;border:1px solid #6688c2;background:linear-gradient(#29487d,#122856);
+  box-shadow:inset 0 2px #6386be,0 4px #041135,0 6px 8px #01081799;
+  font:bold clamp(18px,3vw,26px) system-ui;color:#f5fbff
+}
+#controller #pad button{width:100%;height:100%;border-radius:8px;font-size:0}
+#pad button::before{
+  content:'';grid-area:1/1;width:46%;aspect-ratio:1;background:#e6f4ff;
+  clip-path:polygon(40% 0,60% 0,60% 16%,76% 16%,76% 32%,92% 32%,92% 50%,62% 50%,62% 95%,38% 95%,38% 50%,8% 50%,8% 32%,24% 32%,24% 16%,40% 16%)
+}
+#pad .down::before{transform:rotate(180deg)}
+#pad .left::before{transform:rotate(-90deg)}
+#pad .right::before{transform:rotate(90deg)}
+#pad .up{grid-area:1/2}
+#pad .left{grid-area:2/1}
+#pad .right{grid-area:2/3}
+#pad .down{grid-area:3/2}
+#pad::before{content:'';grid-area:2/2;width:77%;height:77%;border-radius:50%;background:#0b1c43;box-shadow:inset 0 3px 4px #0007,0 1px #5975a9}
+#actions button{width:clamp(44px,7vw,72px);aspect-ratio:1;border-radius:50%;margin:0 auto 7px}
+#actions [data-key=ok]{border-color:#ffb1b8;background:linear-gradient(#fc6870,#ad1e49);box-shadow:inset 0 2px #ffc0ad,0 4px #6d1333,0 6px 8px #01081799}
+#actions span{font-size:12px;font-weight:600;color:#d4e4ff;display:block;text-align:center}
+#controller button.pressed{transform:translateY(3px);filter:brightness(1.38);box-shadow:inset 0 3px 4px #09122d80}
+#readout{display:none}
+.touch #test-tab{top:max(4px,env(safe-area-inset-top))}
+@media(orientation:portrait){
+  body.touch{--unit:min(13.5vw,7.8dvh);grid-template-rows:min(53dvh,112vw) minmax(0,1fr) min(34dvh,68vw);align-content:start}
+  .touch canvas{width:100%;height:100%}
+  #controller #pad,#controller #actions{position:static;grid-area:3/1}
+  #controller #pad{justify-self:start;margin-left:4vw}
+  #controller #actions{justify-self:end;margin-right:4vw;width:43vw;grid-template-columns:1fr 1fr;gap:6px}
+  #actions button{width:min(17vw,9dvh)}
+  #actions div:first-child{grid-area:1/2;transform:translateY(-2.2dvh)}
+  #actions div:last-child{transform:translateY(2.2dvh)}
+  #controller #readout{
+    display:block;grid-area:2/1;width:90%;max-height:100%;overflow:auto;align-self:center;
+    padding:8px 0;text-align:center;color:#e3efff;font-size:clamp(13px,3.8vw,20px);line-height:1.35;
+  }
+  #readout span{white-space:pre-line}
+  #readout strong{color:#ffdf77;display:block;margin-bottom:4px}
+  .touch #test-tab{top:auto;bottom:env(safe-area-inset-bottom);right:calc(50% - 25px)}
+}
+</style>
+<body>
+<canvas aria-label="Новогодняя фантазия. Стрелки или WASD — движение, Enter — выбор, Esc — меню. Можно играть мышью."></canvas>
+<section id="controller" aria-label="Управление">
+  <div id="readout"><strong></strong><span></span></div>
+  <div id="pad">
+    <button class="up" data-key="↑" aria-label="Вверх">↑</button>
+    <button class="left" data-key="←" aria-label="Влево">←</button>
+    <button class="right" data-key="→" aria-label="Вправо">→</button>
+    <button class="down" data-key="↓" aria-label="Вниз">↓</button>
+  </div>
+  <div id="actions">
+    <div><button data-key="ok" aria-label="Принять">A</button><span>Принять</span></div>
+    <div><button data-key="back" aria-label="Назад или меню">B</button><span>Назад</span></div>
+  </div>
+</section>
+<button id="test-tab" hidden aria-label="Тестовый режим">TEST</button>
+<dialog id="debug" aria-labelledby="test-heading">
+  <header><h2 id="test-heading">Тестовый режим</h2><button id="close-test" autofocus>Закрыть</button></header>
+  <p>Игра на паузе. Тестовые сохранения и рекорды действуют до выхода из режима.</p>
+  <h3>Телепорт</h3>
+  <div class="row four">
+    <button data-test="map-0">Лагерь</button><button data-test="map-1">Малевелон</button>
+    <button data-test="map-2">Почта</button><button data-test="map-3">Башня</button>
+  </div>
+  <h3>Боссы</h3>
+  <div class="row">
+    <button data-test="boss-1">Лесничий</button><button data-test="boss-2">Сортировщик</button>
+    <button data-test="boss-3">Финальный босс</button>
+  </div>
+  <label><input id="with-intro" type="checkbox">Показывать вступления локаций и боссов</label>
+  <h3>Бой и отряд</h3>
+  <div class="row">
+    <button data-test="win">Instant Win</button><button data-test="heal">Full Heal</button><button data-test="power">+1000 урона</button>
+  </div>
+  <h3>Сюжет · Удары часов <span id="chimes"></span></h3>
+  <div class="row">
+    <button data-test="chimes">Выдать 3 удара</button><button data-test="epilogue">Эпилог</button>
+    <button data-test="gift">К подарку</button>
+  </div>
+  <h3>Роглайк-Башня</h3>
+  <form>
+    <label for="floor">Этаж</label>
+    <input id="floor" name="floor" type="number" inputmode="numeric" min="1" max="9999" step="1" required value="1">
+    <button type="submit">Запустить этаж</button>
+  </form>
+  <button id="end-test" hidden>Выйти из теста в главное меню</button>
+</dialog>
+<script src="./config.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
