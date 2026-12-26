@@ -21,7 +21,7 @@ function build(dir, local) {
   page = page.replace('<script type="module" src="./src/main.js"></script>', () => '<script>\n' + code + '\n</script>');
   mkdirSync(dir, { recursive: true });
   writeFileSync(dir + '/index.html', page);
-  for (const file of ['config.js', 'favicon.svg']) copyFileSync(file, dir + '/' + file);
+  for (const file of ['config.js', 'favicon.svg', 'cover.png']) copyFileSync(file, dir + '/' + file);
   writeFileSync(dir + '/.nojekyll', '');
   console.log(dir + (local ? ' (local)' : ' (GitHub Pages)'));
 }

@@ -6,6 +6,21 @@ function readBuild(dir) {
   const page = fs.readFileSync(dir + '/index.html', 'utf8');
   assert.match(page, /<link rel="icon"[^>]+href="\.\/favicon\.svg"/);
   assert.deepEqual(fs.readFileSync(dir + '/favicon.svg'), fs.readFileSync('favicon.svg'));
+  const meta = Object.fromEntries(
+    [...page.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]+)">/g)].map(([, key, value]) => [key, value]),
+  );
+  assert.equal(meta['og:title'], 'Новогодняя фантазия');
+  assert.ok(meta['og:description']);
+  assert.equal(meta['og:url'], 'https://dreamerror.github.io/newyear-fantasy/');
+  assert.equal(meta['og:image'], meta['og:url'] + 'cover.png');
+  assert.equal(meta['twitter:card'], 'summary_large_image');
+  for (const key of ['title', 'description', 'image', 'image:alt']) {
+    assert.equal(meta['twitter:' + key], meta['og:' + key]);
+  }
+  const png = fs.readFileSync(dir + '/cover.png');
+  assert.equal(png.toString('hex', 0, 8), '89504e470d0a1a0a');
+  assert.equal(png.readUInt32BE(16), Number(meta['og:image:width']));
+  assert.equal(png.readUInt32BE(20), Number(meta['og:image:height']));
   return page;
 }
 
